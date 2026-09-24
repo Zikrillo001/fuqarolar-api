@@ -68,3 +68,36 @@ class LivenessTest(models.Model):
 
     def __str__(self):
         return f"Session {self.session_id} — {self.get_natija_display()}"
+
+class YuzSolishtirish(models.Model):
+
+    class Natija(models.TextChoices):
+        KUTILMOQDA = 'K', 'Kutilmoqda'
+        BIR_ODAM = 'B', 'Bir odam'
+        BOSHQA_ODAM = 'X', 'Boshqa odam'
+        XATO = 'E', 'Xato'
+
+    # Pasport rasmi (etalon)
+    rasm_1 = models.ImageField(upload_to='solishtirish/')
+    # Kamera rasmi (tekshirilayotgan)
+    rasm_2 = models.ImageField(upload_to='solishtirish/')
+
+    natija = models.CharField(
+        max_length=1,
+        choices=Natija.choices,
+        default=Natija.KUTILMOQDA
+    )
+    # O'xshashlik darajasi — 0.0 dan 1.0 gacha
+    oxshashlik = models.FloatField(default=0.0)
+    # Masofa — qanchalik kichik, shunchalik o'xshash
+    masofa = models.FloatField(default=0.0)
+
+    xato_xabar = models.TextField(null=True, blank=True)
+    yaratilgan = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Yuz Solishtirish'
+        ordering = ['-yaratilgan']
+
+    def __str__(self):
+        return f"Solishtirish #{self.id} — {self.get_natija_display()} ({self.oxshashlik:.0%})"

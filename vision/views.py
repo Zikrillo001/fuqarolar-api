@@ -3,11 +3,56 @@ from rest_framework.response import Response
 from django.conf import settings
 import os
 
-from .models import RasmYuklash, LivenessTest
-from .serializers import RasmYuklashSerializer, LivenessSerializer
 from .liveness_service import ko_z_aniqlash_haar, liveness_tekshir
 import uuid
 from .services import yuz_aniqlash
+from .models import RasmYuklash, LivenessTest, YuzSolishtirish
+from .serializers import RasmYuklashSerializer, LivenessSerializer, YuzSolishtirishSerializer
+from .face_service import yuzlarni_solishtir
+
+
+class YuzSolishtirishView(generics.CreateAPIView):
+    """
+    POST — ikki rasm yuborish va yuzlarni solishtirish.
+
+    rasm_1 — pasport rasmi (etalon)
+    rasm_2 — kamera rasmi (tekshirilayotgan)
+    """
+    queryset = YuzSolishtirish.objects.all()
+    serializer_class = YuzSolishtirishSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def perform_create(self, serializer):
+        instance = serializer.save(natija=YuzSolishtirish.Natija.KUTILMOQDA)
+
+        try:
+            rasm_1_yoli = os.path.join(settings.MEDIA_ROOT, str(instance.rasm_1))
+            rasm_2_yoli = os.path.join(settings.MEDIA_ROOT, str(instance.rasm_2))
+
+            bir_odammi, oxshashlik, masofa = yuzlarni_solishtir(
+                rasm_1_yoli,
+                rasm_2_yoli
+            )
+
+            instance.natija = (
+                YuzSolishtirish.Natija.BIR_ODAM
+                if bir_odammi
+                else YuzSolishtirish.Natija.BOSHQA_ODAM
+            )
+            instance.oxshashlik = oxshashlik
+            instance.masofa = masofa
+            instance.save()
+
+        except Exception as e:
+            instance.natija = YuzSolishtirish.Natija.XATO
+            instance.xato_xabar = str(e)
+            instance.save()
+
+
+class YuzSolishtirishListView(generics.ListAPIView):
+    queryset = YuzSolishtirish.objects.all()
+    serializer_class = YuzSolishtirishSerializer
+    permission_classes = [permissions.IsAuthenticated]
 
 
 class RasmYuklashView(generics.CreateAPIView):
